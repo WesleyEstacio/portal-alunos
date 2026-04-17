@@ -60,7 +60,7 @@ const findDuplicate = async (
 };
 
 export const getAllStudents = async (): Promise<Student[]> => {
-  const q = query(studentsCollection, orderBy('name'));
+  const q = query(studentsCollection, orderBy('createdAt', 'desc'));
   const snapshot = await getDocs(q);
   return snapshot.docs.map(mapDoc);
 };
