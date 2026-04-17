@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import StudentList from '../../components/StudentList/StudentList';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
@@ -10,7 +11,7 @@ const StudentsListPage = () => {
   const navigate = useNavigate();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -18,12 +19,12 @@ const StudentsListPage = () => {
   const loadStudents = async () => {
     try {
       setIsLoading(true);
-      setError(null);
+      setLoadError(null);
       const data = await getAllStudents();
       setStudents(data);
     } catch (err) {
       console.error(err);
-      setError('Não foi possível carregar os alunos. Verifique sua conexão e a configuração do Firebase.');
+      setLoadError('Não foi possível carregar os alunos. Verifique sua conexão e a configuração do Firebase.');
     } finally {
       setIsLoading(false);
     }
@@ -58,14 +59,16 @@ const StudentsListPage = () => {
     if (!studentToDelete) {
       return;
     }
+    const deletedName = studentToDelete.name;
     try {
       setIsDeleting(true);
       await deleteStudent(studentToDelete.id);
       setStudents((prev) => prev.filter((s) => s.id !== studentToDelete.id));
       setStudentToDelete(null);
+      toast.success(`${deletedName} foi removido(a) com sucesso.`);
     } catch (err) {
       console.error(err);
-      setError('Falha ao remover o aluno. Tente novamente.');
+      toast.error('Falha ao remover o aluno. Tente novamente.');
     } finally {
       setIsDeleting(false);
     }
@@ -97,9 +100,9 @@ const StudentsListPage = () => {
         />
       </div>
 
-      {error && (
+      {loadError && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+          {loadError}
         </div>
       )}
 

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import StudentForm from '../../components/StudentForm/StudentForm';
 import { getStudentById, updateStudent } from '../../services/studentsService';
+import { DuplicateStudentError } from '../../services/errors';
 import type { Student, StudentInput } from '../../types/student';
 
 const StudentEditPage = () => {
@@ -12,7 +14,7 @@ const StudentEditPage = () => {
   const [student, setStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadStudent = async () => {
@@ -22,18 +24,18 @@ const StudentEditPage = () => {
 
       try {
         setIsLoading(true);
-        setError(null);
+        setLoadError(null);
         const result = await getStudentById(id);
 
         if (!result) {
-          setError('Aluno não encontrado.');
+          setLoadError('Aluno não encontrado.');
           return;
         }
 
         setStudent(result);
       } catch (err) {
         console.error(err);
-        setError('Não foi possível carregar o aluno.');
+        setLoadError('Não foi possível carregar o aluno.');
       } finally {
         setIsLoading(false);
       }
@@ -49,12 +51,16 @@ const StudentEditPage = () => {
 
     try {
       setIsSubmitting(true);
-      setError(null);
       await updateStudent(id, values);
+      toast.success('Aluno atualizado com sucesso!');
       navigate('/alunos');
     } catch (err) {
       console.error(err);
-      setError('Não foi possível atualizar o aluno. Tente novamente.');
+      if (err instanceof DuplicateStudentError) {
+        toast.warning(err.message);
+      } else {
+        toast.error('Não foi possível atualizar o aluno. Tente novamente.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -67,9 +73,9 @@ const StudentEditPage = () => {
         subtitle="Atualize os dados do aluno selecionado."
       />
 
-      {error && (
+      {loadError && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+          {loadError}
         </div>
       )}
 
@@ -86,7 +92,7 @@ const StudentEditPage = () => {
           isSubmitting={isSubmitting}
         />
       ) : (
-        !error && (
+        !loadError && (
           <div className="card p-10 text-center text-sm text-slate-500">
             Aluno não disponível.
           </div>
