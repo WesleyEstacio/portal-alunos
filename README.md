@@ -13,6 +13,10 @@ Desenvolvido como parte do desafio técnico Front-end Pleno.
 - **Firebase / Firestore** para persistência
 - **TailwindCSS** para estilização
 - **React Router** para navegação
+- **React Hook Form** + **Zod** para validação de formulários
+- **React Toastify** para notificações
+- **Framer Motion** para animações
+- **Lucide React** para ícones
 
 ---
 
@@ -20,25 +24,32 @@ Desenvolvido como parte do desafio técnico Front-end Pleno.
 
 ```
 src/
-├── components/        # Componentes reutilizáveis
-│   ├── ConfirmDialog/
-│   ├── Layout/
-│   ├── PageHeader/
-│   ├── StudentForm/
-│   └── StudentList/
-├── firebase/          # Inicialização do Firebase
+├── components/                  # Componentes reutilizáveis
+│   ├── ConfirmDialog/           # Modal de confirmação (ex.: exclusão)
+│   ├── CourseBadge/             # Badge colorido determinístico por curso
+│   ├── Layout/                  # Header, footer e wrapper principal
+│   ├── PageHeader/              # Cabeçalho reutilizável de páginas
+│   ├── Pagination/              # Paginação da listagem
+│   ├── StudentForm/             # Formulário de criação e edição
+│   ├── StudentList/             # Tabela (desktop) e cards (mobile)
+│   ├── StudentListSkeleton/     # Skeleton loader da listagem
+│   └── StudentsStats/           # Cards de estatísticas (dashboard)
+├── firebase/                    # Inicialização do Firebase
 │   └── config.ts
-├── pages/             # Páginas / rotas da aplicação
+├── pages/                       # Páginas / rotas da aplicação
 │   ├── StudentCreatePage/
 │   ├── StudentEditPage/
 │   └── StudentsListPage/
-├── services/          # Camada de acesso aos dados (Firestore)
+├── services/                    # Camada de acesso aos dados (Firestore)
+│   ├── errors.ts                # Erros customizados (ex.: DuplicateStudentError)
 │   └── studentsService.ts
-├── types/             # Tipos e interfaces compartilhados
-│   └── student.ts
-├── App.tsx            # Definição das rotas
-├── main.tsx           # Bootstrap da aplicação
-└── index.css          # Estilos globais (Tailwind)
+├── types/                       # Tipos, interfaces e schemas compartilhados
+│   └── student.ts               # Schema Zod + tipos inferidos
+├── utils/                       # Utilitários
+│   └── colorFromString.ts       # Cores determinísticas a partir de string
+├── App.tsx                      # Definição das rotas
+├── main.tsx                     # Bootstrap da aplicação
+└── index.css                    # Estilos globais (Tailwind)
 ```
 
 ---
@@ -46,48 +57,31 @@ src/
 ## Pré-requisitos
 
 - **Node.js 18+** e **npm**
-- Um projeto no **Firebase** com **Firestore** habilitado
 
 ---
 
-## Configuração do Firebase
+## Configuração do ambiente
 
-1. Acesse o [console do Firebase](https://console.firebase.google.com/) e crie (ou selecione) um projeto.
-2. Em **Build → Firestore Database**, habilite o Firestore (modo de teste é suficiente para o desafio).
-3. Em **Configurações do projeto → Seus apps**, registre um app **Web** e copie as credenciais.
-4. Na raiz do projeto, crie um arquivo `.env` a partir do exemplo:
+Na raiz do projeto, crie um arquivo `.env` a partir do exemplo e preencha com as credenciais do Firebase:
 
-   ```bash
-   cp .env.example .env
-   ```
-
-5. Preencha o `.env` com as credenciais do seu projeto Firebase:
-
-   ```env
-   VITE_FIREBASE_API_KEY=...
-   VITE_FIREBASE_AUTH_DOMAIN=...
-   VITE_FIREBASE_PROJECT_ID=...
-   VITE_FIREBASE_STORAGE_BUCKET=...
-   VITE_FIREBASE_MESSAGING_SENDER_ID=...
-   VITE_FIREBASE_APP_ID=...
-   ```
-
-> A coleção utilizada no Firestore é `students`. Ela é criada automaticamente no primeiro cadastro.
-
-### Regras sugeridas do Firestore (modo de desenvolvimento)
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /students/{studentId} {
-      allow read, write: if true;
-    }
-  }
-}
+```bash
+cp .env.example .env
 ```
 
-> As regras acima são apenas para facilitar o desenvolvimento. Em produção, configure autenticação e regras mais restritas.
+```env
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+> **Credenciais do Firebase**
+>
+> Por questões de segurança, o arquivo `.env` **não está versionado** neste repositório.
+>
+> Caso precise das credenciais para rodar o projeto, **entre em contato comigo que eu disponibilizo**.
 
 ---
 
@@ -114,11 +108,30 @@ npm run lint      # executa o ESLint (quando configurado)
 
 ## Funcionalidades
 
-- **Cadastro** de alunos (`Nome`, `E-mail`, `Idade`, `Curso`) com validação de formulário.
-- **Listagem** paginada em tabela responsiva, com busca por nome, e-mail ou curso.
+### CRUD de alunos
+- **Cadastro** de alunos (`Nome`, `E-mail`, `Idade`, `Curso`) com validação baseada em schema.
+- **Listagem** em tabela responsiva (desktop) e cards (mobile), ordenada por data de criação (mais recentes primeiro).
 - **Edição** dos dados de um aluno existente.
 - **Exclusão** com confirmação via modal.
-- Todas as operações são refletidas em tempo real no **Firestore**.
+- **Prevenção de duplicados**: não é permitido cadastrar dois alunos com o mesmo nome no mesmo curso (comparação case-insensitive e insensível a acentos).
+- Todas as operações são refletidas no **Firestore**.
+
+### Experiência do usuário
+- **Dashboard de estatísticas**: total de alunos, cursos únicos e idade média.
+- **Busca em tempo real** por nome, e-mail ou curso.
+- **Atalho de teclado** `/` ou `Ctrl/Cmd + K` para focar o campo de busca.
+- **Paginação** no lado do cliente com contador de resultados.
+- **Badges coloridos** e determinísticos por curso (mesma cor sempre para o mesmo curso).
+- **Skeleton loader** enquanto a lista carrega.
+- **Toasts** (`react-toastify`) para feedback de sucesso/erro em ações.
+- **Animações suaves** com Framer Motion ao inserir/remover/filtrar itens.
+- **Truncate com tooltip** em textos longos da tabela (`...` + `title` no hover).
+- **Responsividade**: layout adapta-se para tablet e mobile.
+
+### Validação de formulário
+- Schemas com **Zod** como fonte única de verdade.
+- Integração com **React Hook Form** via `zodResolver`.
+- Erros aparecem ao submeter e **somem automaticamente** conforme o usuário corrige.
 
 ---
 
@@ -135,6 +148,7 @@ npm run lint      # executa o ESLint (quando configurado)
 ## Considerações de arquitetura
 
 - **Separação de responsabilidades**: páginas coordenam estado e navegação, componentes são visuais/reutilizáveis e o `services/studentsService.ts` concentra o acesso ao Firestore.
-- **Tipagem forte**: a interface `Student` e o tipo `StudentInput` garantem consistência em toda a aplicação.
+- **Tipagem forte**: schema Zod como fonte única de verdade, com o tipo `StudentInput` inferido automaticamente e a interface `Student` estendendo-o.
 - **Desacoplamento do Firebase**: a camada de serviço abstrai a API do Firestore; trocar de backend exige alterar apenas `services/`.
-- **Acessibilidade**: labels associadas aos inputs, foco visível, diálogo de confirmação com `role="dialog"` e suporte à tecla `Esc`.
+- **Erros de domínio**: classes de erro customizadas (ex.: `DuplicateStudentError`) permitem tratamento específico na UI.
+- **Acessibilidade**: labels associadas aos inputs, foco visível, diálogo de confirmação com `role="dialog"`, suporte à tecla `Esc` e atalhos de teclado na listagem.
