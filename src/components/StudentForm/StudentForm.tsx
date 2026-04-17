@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2, Save, X } from 'lucide-react';
 import {
   studentInputSchema,
   type Student,
@@ -141,6 +142,7 @@ const StudentForm = ({
             onClick={onCancel}
             disabled={isSubmitting}
           >
+            <X size={16} />
             Cancelar
           </button>
         )}
@@ -149,7 +151,17 @@ const StudentForm = ({
           className="btn-primary"
           disabled={isSubmitting}
         >
-          {isSubmitting ? 'Salvando...' : submitLabel}
+          {isSubmitting ? (
+            <>
+              <Loader2 size={16} className="animate-spin" />
+              Salvando...
+            </>
+          ) : (
+            <>
+              <Save size={16} />
+              {submitLabel}
+            </>
+          )}
         </button>
       </div>
     </form>

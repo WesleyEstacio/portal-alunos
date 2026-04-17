@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -47,10 +48,17 @@ const ConfirmDialog = ({
       aria-modal="true"
     >
       <div className="card w-full max-w-md p-6">
-        <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-        {description && (
-          <p className="text-sm text-slate-600 mt-2">{description}</p>
-        )}
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 grid place-items-center shrink-0">
+            <AlertTriangle size={20} />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            {description && (
+              <p className="text-sm text-slate-600 mt-1">{description}</p>
+            )}
+          </div>
+        </div>
 
         <div className="flex items-center justify-end gap-2 mt-6">
           <button
@@ -67,7 +75,17 @@ const ConfirmDialog = ({
             onClick={onConfirm}
             disabled={isLoading}
           >
-            {isLoading ? 'Removendo...' : confirmLabel}
+            {isLoading ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Removendo...
+              </>
+            ) : (
+              <>
+                <Trash2 size={16} />
+                {confirmLabel}
+              </>
+            )}
           </button>
         </div>
       </div>

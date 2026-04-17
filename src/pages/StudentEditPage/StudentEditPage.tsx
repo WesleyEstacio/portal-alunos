@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { Loader2 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import StudentForm from '../../components/StudentForm/StudentForm';
 import { getStudentById, updateStudent } from '../../services/studentsService';
@@ -80,7 +81,8 @@ const StudentEditPage = () => {
       )}
 
       {isLoading ? (
-        <div className="card p-10 text-center text-sm text-slate-500">
+        <div className="card p-10 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
+          <Loader2 size={16} className="animate-spin" />
           Carregando dados do aluno...
         </div>
       ) : student ? (
